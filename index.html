@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Reaction Time Test</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#2d3436;color:#fff;min-height:100vh;display:flex;justify-content:center;align-items:center}
+.ob{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:1000;display:flex;justify-content:center;align-items:center}.ob.hide{display:none}
+.oc{background:#1a1a3e;border-radius:20px;padding:40px;max-width:500px;width:90%;text-align:center}
+.oc h2{color:#00b894;font-size:28px;margin-bottom:8px}.oc .sub{color:#888;font-size:14px}
+.stps{margin:25px 0;text-align:left;display:flex;flex-direction:column;gap:18px}
+.st{display:flex;gap:14px;align-items:flex-start}.st .n{width:32px;height:32px;border-radius:50%;background:#00b894;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.st h4{font-size:14px;margin-bottom:2px}.st p{font-size:12px;color:#888;line-height:1.5}
+.oc button{padding:14px 40px;border:none;border-radius:10px;background:#00b894;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.oc .sk{color:#555;font-size:12px;cursor:pointer;margin-top:12px;display:inline-block}
+.app{display:none;max-width:600px;width:100%;padding:20px;text-align:center}.app.show{display:block}
+h1{margin-bottom:5px}h1 span{background:linear-gradient(90deg,#00b894,#00cec9);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub2{color:#666;margin-bottom:25px;font-size:14px}
+.test-area{width:100%;height:300px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;margin-bottom:20px;transition:background 0.2s;user-select:none}
+.test-area.waiting{background:#e17055}
+.test-area.ready{background:#00b894}
+.test-area.idle{background:#1a1a3e;border:2px solid #333}
+.test-area.result{background:#0984e3}
+.test-area.early{background:#ff6b6b}
+.result-text{font-size:48px;font-weight:700;margin-bottom:10px;min-height:60px}
+.result-sub{font-size:14px;color:#888;margin-bottom:20px;min-height:20px}
+.stats{display:flex;justify-content:center;gap:25px;margin-bottom:20px}
+.stats .stat{text-align:center}.stats .stat .val{font-size:28px;font-weight:700;color:#00cec9}.stats .stat .lbl{font-size:12px;color:#666}
+.history{background:#1a1a3e;border-radius:14px;padding:15px;text-align:left}
+.history h3{color:#888;font-size:13px;margin-bottom:10px}
+.history .item{padding:5px 0;border-bottom:1px solid #2d3436;font-size:13px;color:#aaa;display:flex;justify-content:space-between}.history .item:last-child{border:none}
+</style></head><body>
+<div class="ob" id="ob"><div class="oc">
+<h2>Reaction Time Test</h2><p class="sub">How fast can you click?</p>
+<div class="stps">
+<div class="st"><div class="n">1</div><div><h4>Wait for Green</h4><p>The screen turns red. Wait patiently until it turns green. Don't click too early!</p></div></div>
+<div class="st"><div class="n">2</div><div><h4>Click Instantly</h4><p>As soon as it turns green, click as fast as you can. Your reaction time is measured in milliseconds.</p></div></div>
+<div class="st"><div class="n">3</div><div><h4>Beat Your Best</h4><p>Try 5 rounds. Your average and best times are tracked. Can you get under 200ms?</p></div></div>
+</div>
+<button onclick="start()">Test Reaction</button>
+<div class="sk" onclick="start()">Skip</div>
+</div></div>
+<div class="app" id="app">
+<h1><span>Reaction Time Test</span></h1><p class="sub2">Click when the screen turns green</p>
+<div class="test-area idle" id="area" onclick="handleClick()"><span id="msg">Click to start</span></div>
+<div class="result-text" id="resultText"></div><div class="result-sub" id="resultSub"></div>
+<div class="stats"><div class="stat"><div class="val" id="best">-</div><div class="lbl">Best</div></div><div class="stat"><div class="val" id="avg">-</div><div class="lbl">Average</div></div><div class="stat"><div class="val" id="round">0/5</div><div class="lbl">Round</div></div></div>
+<div class="history"><h3>Results</h3><div id="hist"></div></div></div>
+<script>
+var state='idle',startTime,timeout,results=[];
+function start(){document.getElementById('ob').classList.add('hide');document.getElementById('app').classList.add('show');localStorage.setItem('rt_seen','1')}
+if(localStorage.getItem('rt_seen')){document.getElementById('ob').classList.add('hide');document.getElementById('app').classList.add('show')}
+function handleClick(){
+var area=document.getElementById('area');
+if(state==='idle'||state==='result'||state==='early'){startRound()}
+else if(state==='waiting'){clearTimeout(timeout);state='early';area.className='test-area early';
+document.getElementById('msg').textContent='Too early! Click to try again';
+document.getElementById('resultText').textContent='';document.getElementById('resultSub').textContent=''}
+else if(state==='ready'){var time=Math.round(performance.now()-startTime);results.push(time);
+state='result';area.className='test-area result';
+document.getElementById('msg').textContent='Click to try again';
+document.getElementById('resultText').textContent=time+'ms';
+var rating=time<200?'Inhuman!':time<250?'Excellent!':time<300?'Good':time<400?'Average':'Slow';
+document.getElementById('resultSub').textContent=rating;
+document.getElementById('best').textContent=Math.min.apply(null,results)+'ms';
+document.getElementById('avg').textContent=Math.round(results.reduce(function(a,b){return a+b},0)/results.length)+'ms';
+document.getElementById('round').textContent=results.length+'/5';
+results.slice().reverse().forEach(function(r,i){});
+document.getElementById('hist').innerHTML=results.map(function(r,i){return '<div class="item"><span>Round '+(i+1)+'</span><span>'+r+'ms</span></div>'}).join('');
+}
+}
+function startRound(){var area=document.getElementById('area');state='waiting';area.className='test-area waiting';
+document.getElementById('msg').textContent='Wait for green...';document.getElementById('resultText').textContent='';document.getElementById('resultSub').textContent='';
+var delay=1500+Math.random()*3000;
+timeout=setTimeout(function(){state='ready';area.className='test-area ready';
+document.getElementById('msg').textContent='CLICK NOW!';startTime=performance.now()},delay);
+}
+</script></body></html>
